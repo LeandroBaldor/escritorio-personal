@@ -1098,7 +1098,8 @@ test('en celulares y tablets las secciones entran en la pantalla y se ven todos 
       const natural = await image.evaluate((img: HTMLImageElement) => img.naturalWidth / img.naturalHeight);
       expect(Math.max(box.width, box.height), `${where}: el meme tiene buen tamaño`).toBeGreaterThan(110);
       expect(Math.abs(box.width / box.height / natural - 1), `${where}: el meme no se deforma`).toBeLessThan(0.04);
-      expect(box.x >= -1 && box.x + box.width <= width + 1, `${where}: el meme entra en la pantalla`).toBe(true);
+      const pageWidth = await page.evaluate(() => innerWidth); // (las tablets en horizontal arman la página con 1280 px y la achican)
+      expect(box.x >= -1 && box.x + box.width <= pageWidth + 1, `${where}: el meme entra en la pantalla`).toBe(true);
     }
     await context.close();
   }
