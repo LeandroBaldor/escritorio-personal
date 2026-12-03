@@ -118,12 +118,39 @@ export function DataProvider({ children, backend: providedBackend }: { children:
     if (suppressNextSave.current) { suppressNextSave.current = false; return; }
     if (!hydrated.current) return;
     const issue = saveForUser(userId, data); if (issue) setWarning(issue);
-    dirty.current = true; setSyncState('saving'); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => void flush(), 600);
+    dirty.current = true;
+    // Con un conflicto pendiente no se guarda: se mantiene el aviso y el botón de cargar la versión remota.
+    if (blocked.current) { setSyncState('conflict'); return; }
+    setSyncState('saving'); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => void flush(), 600);
   }, [data, flush, userId]);
   useEffect(() => {
     const beforeLogout = (event: Event) => { const done = (event as CustomEvent<(saved: boolean) => void>).detail; void flush().then(done, () => done(false)); };
     window.addEventListener('escritorio:flush', beforeLogout); return () => window.removeEventListener('escritorio:flush', beforeLogout);
   }, [flush]);
+  // Al volver a la pestaña, si no hay cambios sin guardar, se trae lo que se haya guardado desde otro dispositivo.
+  useEffect(() => {
+    if (!backend) return;
+    let checking = false;
+    const refresh = async () => {
+      if (document.visibilityState !== 'visible' || checking) return;
+      if (!hydrated.current || dirty.current || blocked.current || running.current || !revision.current) return;
+      checking = true;
+      const token = generation.current;
+      try {
+        const result = await backend.read(userId);
+        if (token !== generation.current || dirty.current || blocked.current || running.current) return;
+        if (result.error || !result.data || result.data.user_id !== userId || result.data.updated_at === revision.current) return;
+        const migrated = migrateData(result.data.data);
+        if (!isData(migrated)) return;
+        revision.current = result.data.updated_at;
+        suppressNextSave.current = true; setData(migrated); saveForUser(userId, migrated); setSyncState('synced');
+      } catch { /* sin conexión: se vuelve a probar la próxima vez */ }
+      finally { checking = false; }
+    };
+    const onVisible = () => { void refresh(); };
+    document.addEventListener('visibilitychange', onVisible); window.addEventListener('focus', onVisible);
+    return () => { document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('focus', onVisible); };
+  }, [backend, userId]);
   const retry = () => { if (revision.current) { dirty.current = true; blocked.current = false; void flush(); } else void readRemote(false, true); };
   const loadRemote = () => { if (syncState !== 'conflict' || confirm('¿Descartar los cambios locales sin sincronizar y cargar la versión remota?')) { dirty.current = false; blocked.current = false; void readRemote(false); } };
   return <Context.Provider value={{ data, setData, loading, syncState, warning, retry, loadRemote }}>{children}</Context.Provider>;
