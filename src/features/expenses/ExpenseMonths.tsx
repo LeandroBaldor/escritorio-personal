@@ -1,10 +1,12 @@
 import { type FormEvent, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useData } from '../../app/DataContext';
-import { cleanMonthName, EXPENSE_CATEGORIES, parseCents, sameMonthName, sortMonths, total, totalsByCategory, type Expense, type ExpenseCategory, type ExpenseMonth } from '../../storage/model';
+import { balance, cleanMonthName, EXPENSE_CATEGORIES, parseCents, sameMonthName, sortMonths, SPENDING_CATEGORIES, totalsByCategory, type Expense, type ExpenseCategory, type ExpenseMonth } from '../../storage/model';
 import { DateInput, editableMoney, formatExpenseDate, MoneyInput, money, parseExpenseDate } from './Expenses';
-const monthTotal = (month: ExpenseMonth) => { try { return money(total(month.expenses)); } catch { return '—'; } };
-const monthCategories = (month: ExpenseMonth) => { try { const sums = totalsByCategory(month.expenses); return EXPENSE_CATEGORIES.filter(c => sums[c] > 0).map(c => ({ category: c, cents: sums[c] })); } catch { return []; } };
+// Total del mes: Ingresos − Egresos.
+const monthTotal = (month: ExpenseMonth) => { try { return money(balance(month.expenses).net); } catch { return '—'; } };
+const monthIncome = (month: ExpenseMonth) => { try { return money(balance(month.expenses).income); } catch { return '—'; } };
+const monthCategories = (month: ExpenseMonth) => { try { const sums = totalsByCategory(month.expenses); return SPENDING_CATEGORIES.filter(c => sums[c] > 0).map(c => ({ category: c, cents: sums[c] })); } catch { return []; } };
 
 // Renglón de la hoja: se lee como texto y, al tocar Editar, se convierte en un formulario con todos los datos del gasto.
 function LedgerLine({ expense, onTogglePaid, onSave, onDelete }: { expense: Expense; onTogglePaid: () => void; onSave: (next: Expense) => void; onDelete: () => void }) {
@@ -121,9 +123,15 @@ export function ExpenseMonths() {
                     : <ol>
                       {month.expenses.map(e => <LedgerLine key={e.id} expense={e} onTogglePaid={() => togglePaid(month, e.id)} onSave={next => saveLine(month, next)} onDelete={() => removeLine(month, e.id, e.concept)} />)}
                     </ol>}
-                  {monthCategories(month).length > 0 && <div className="ledger-categories">
-                    <h3>Por categoría</h3>
-                    <ul>{monthCategories(month).map(({ category, cents }) => <li key={category}><span>{category}</span><strong>{money(cents)}</strong></li>)}</ul>
+                  {month.expenses.length > 0 && <div className="ledger-summary">
+                    <div className="ledger-categories">
+                      <h3>Por categoría</h3>
+                      <ul>{monthCategories(month).map(({ category, cents }) => <li key={category}><span>{category}</span><strong>{money(cents)}</strong></li>)}</ul>
+                    </div>
+                    <div className="ledger-income">
+                      <h3>Ingresos</h3>
+                      <strong>{monthIncome(month)}</strong>
+                    </div>
                   </div>}
                   <p className="ledger-total"><span>Total del mes</span><strong>{monthTotal(month)}</strong></p>
                 </div>

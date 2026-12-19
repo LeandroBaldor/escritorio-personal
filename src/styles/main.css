@@ -2422,3 +2422,13 @@ body:has(.land) .mobile-nav{display:none}
 .kf-poss--hurry b{color:#fca5a5;text-shadow:0 0 12px #ef4444,0 2px 3px #000;animation:kf-poss-beat 1s steps(2) infinite}
 @keyframes kf-poss-beat{50%{transform:scale(1.12)}}
 @media(max-width:700px){.kf-poss{top:4rem;padding:.2rem .7rem}}
+/* Ingresos: el gasto se pinta violeta en Mis gastos; en la hoja del mes, "Ingresos" va a la derecha de "Por categoría". */
+.expense-row--income input,.expense-row--income .money-input,.expense-row--income .date-input,.expense-row.expense-row--income select:not(.paid-select){background-color:#7c3aed}
+.expense-row--income input::placeholder{color:#e4d4ff}
+.calculator form select.income-select{background-color:#7c3aed;color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E")}
+.calculator form select.income-select option{background:#fff;color:#332317}
+.ledger-summary{display:flex;flex-wrap:wrap;align-items:flex-start;gap:0 3rem}
+.ledger-summary .ledger-categories{flex:1 1 16rem;max-width:26rem}
+.ledger-income{padding-top:var(--line);min-width:9rem}
+.ledger-income h3{margin:0;font:700 1.35rem/var(--line) Caveat,cursive;color:#6d28d9}
+.ledger-income strong{display:block;color:#6d28d9}

@@ -5,11 +5,11 @@ import { useFitInput } from '../../app/useFitInput';
 import { CalendarLink, DeskLink, GamesLink, NotebookLink, SectionObjects } from '../../app/SectionObjects';
 import { FloatingCalculator } from './FloatingCalculator';
 import memeCalculos from '../../assets/images/meme-calculos.jpg';
-import { appendToMonth, EXPENSE_CATEGORIES, id, isExpenseDate, moveToMonth, parseCents, parseMonthKey, sameMonthName, sortMonths, syncMonthEntry, type ExpenseMonth, total, totalsByCategory, type Expense, type ExpenseCategory } from '../../storage/model';
+import { appendToMonth, balance, EXPENSE_CATEGORIES, INCOME_CATEGORY, id, isExpenseDate, moveToMonth, parseCents, parseMonthKey, sameMonthName, sortMonths, syncMonthEntry, type ExpenseMonth, totalsByCategory, type Expense, type ExpenseCategory } from '../../storage/model';
 
 const integerMoney = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
-const moneyParts = (c: number) => ({ whole: Math.trunc(c / 100), fraction: c % 100 });
-export const money = (c: number) => { const { whole, fraction } = moneyParts(c); return `$\u00a0${integerMoney.format(whole)},${String(fraction).padStart(2, '0')}`; };
+const moneyParts = (c: number) => ({ whole: Math.trunc(Math.abs(c) / 100), fraction: Math.abs(c) % 100 });
+export const money = (c: number) => { const { whole, fraction } = moneyParts(c); return `${c < 0 ? '−' : ''}$\u00a0${integerMoney.format(whole)},${String(fraction).padStart(2, '0')}`; };
 export const editableMoney = (c: number) => { const { whole, fraction } = moneyParts(c); return `${integerMoney.format(whole)},${String(fraction).padStart(2, '0')}`; };
 const localToday = () => {
   const now = new Date();
@@ -149,7 +149,7 @@ function ExpenseRow({ expense, months, onChange, onDelete, onSaveToFolder }: { e
     setError('');
     onSaveToFolder(folder.id);
   };
-  return <div className="expense-row">
+  return <div className={category === INCOME_CATEGORY ? 'expense-row expense-row--income' : 'expense-row'}>
     <input ref={conceptRef} aria-label="Concepto" value={concept} onChange={e => setConcept(e.target.value)} onBlur={() => commit()} />
     <select aria-label="Categoría" value={category} onChange={e => changeCategory(e.target.value as ExpenseCategory)}>
       {EXPENSE_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
@@ -184,7 +184,7 @@ export function Expenses() {
   const summaryMonth = months.find(m => m.id === summaryMonthId);
   const summaryExpenses = summaryMonth ? summaryMonth.expenses : data.expenses;
   const totals = (expenses: Expense[]) => {
-    try { return { sum: total(expenses), byCategory: totalsByCategory(expenses), error: '' }; }
+    try { return { sum: balance(expenses).net, byCategory: totalsByCategory(expenses), error: '' }; }
     catch (e) { return { sum: 0, byCategory: Object.fromEntries(EXPENSE_CATEGORIES.map(c => [c, 0])) as Record<ExpenseCategory, number>, error: e instanceof Error ? e.message : 'Total inválido' }; }
   };
   const summary = totals(summaryExpenses);
@@ -237,7 +237,7 @@ export function Expenses() {
   };
   return <section className="expenses-page"><div className="section-title"><div className="title-with-floppy"><div><p className="eyebrow">Control cotidiano</p><h1>Mis gastos</h1></div><Link className="floppy floppy--small" to="/gastos/meses" aria-label="Meses guardados" title="Meses guardados"><span className="floppy-shutter" aria-hidden="true" /><span>Meses</span></Link></div><div className="calc-art" aria-hidden="true"><img src={memeCalculos} alt="" width={800} height={337} draggable={false} /></div><SectionObjects large><DeskLink /><NotebookLink /><CalendarLink /><GamesLink /></SectionObjects></div><div className="expenses-layout"><div className="calculator"><form onSubmit={add}>
     <label>Gasto<input value={concept} onChange={e => setConcept(e.target.value)} placeholder="Ej. Electricidad" /></label>
-    <label>Categoría<select aria-label="Categoría del gasto" value={category} onChange={e => setCategory(e.target.value as ExpenseCategory)}>
+    <label>Categoría<select aria-label="Categoría del gasto" className={category === INCOME_CATEGORY ? 'income-select' : undefined} value={category} onChange={e => setCategory(e.target.value as ExpenseCategory)}>
       {EXPENSE_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
     </select></label>
     <div className="expense-field"><label htmlFor="new-expense-date">Fecha</label><DateInput id="new-expense-date" label="Fecha del gasto" value={date} onChange={setDate} /></div>
@@ -260,7 +260,7 @@ export function Expenses() {
       {months.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
     </select></label>
     <ul>{EXPENSE_CATEGORIES.map(c => <li key={c}><span>{c}</span><strong>{summary.error ? '—' : money(summary.byCategory[c])}</strong></li>)}</ul>
-    <div className="expense-summary-total"><span>Total</span><strong>{summary.error ? '—' : money(summary.sum)}</strong></div>
+    <div className="expense-summary-total"><span>Total (Ingresos − Egresos)</span><strong>{summary.error ? '—' : money(summary.sum)}</strong></div>
     {summary.error && <small role="alert">{summary.error}</small>}
     <FloatingCalculator />
   </aside></div></section>;
