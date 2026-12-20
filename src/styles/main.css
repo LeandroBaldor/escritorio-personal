@@ -2430,5 +2430,5 @@ body:has(.land) .mobile-nav{display:none}
 .ledger-summary{display:flex;flex-wrap:wrap;align-items:flex-start;gap:0 3rem}
 .ledger-summary .ledger-categories{flex:1 1 16rem;max-width:26rem}
 .ledger-income{padding-top:var(--line);min-width:9rem}
-.ledger-income h3{margin:0;font:700 1.35rem/var(--line) Caveat,cursive;color:#6d28d9}
-.ledger-income strong{display:block;color:#6d28d9}
+.ledger-income h3{margin:0;font:700 1.35rem/var(--line) Caveat,cursive;color:#74503c}
+.ledger-income strong{display:block}
