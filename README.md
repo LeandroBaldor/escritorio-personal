@@ -36,6 +36,10 @@ Cada fila pertenece al usuario autenticado y las políticas RLS limitan lectura/
 
 No publiques copias de seguridad: pueden contener información personal.
 
+## Joystick en los minijuegos
+
+Todos los juegos se pueden jugar con un joystick (USB o Bluetooth, de cualquier marca). `src/features/games/joystick.ts` lo lee y lo traduce a las teclas de cada juego; qué hace cada botón está en `joystickProfiles.ts` y el cartel de ayuda y la configuración de botones en `JoystickHub.tsx`. Un juego nuevo solo tiene que agregar su perfil y llamar a `useJoystick(estado, JOY.perfil)`.
+
 ## GitHub Pages
 
 El workflow valida la configuración y despliega `main` bajo `/escritorio-personal/`. En GitHub, abre **Settings → Pages** y elige **GitHub Actions** como fuente. Si el repositorio usa otro nombre, modifica `base` en `vite.config.ts`.
