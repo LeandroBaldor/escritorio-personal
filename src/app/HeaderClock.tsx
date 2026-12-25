@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 
 const two = (n: number) => String(n).padStart(2, '0');
 
@@ -20,5 +21,7 @@ export function HeaderClock() {
     <span className="hud-clock-main" aria-hidden="true">{digits(hh)}<span className="hud-clock-colon">:</span>{digits(mm)}</span>
     <span className="hud-clock-sec" aria-hidden="true">:{digits(ss)}</span>
     <span className="hud-clock-bars hud-clock-bars--bottom" aria-hidden="true" />
+    {/* Tocándolo se abre el reloj a pantalla completa. */}
+    <Link className="clock-open" to="/reloj" aria-label="Abrir el reloj" title="Abrir el reloj" />
   </time>;
 }
