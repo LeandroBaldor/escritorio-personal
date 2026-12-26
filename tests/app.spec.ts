@@ -934,7 +934,9 @@ test('al agregar una nota con una posible fecha el escritorio pregunta en el mom
   await expect(page.locator('.date-ask')).toHaveCount(0);
   await page.locator('main').getByRole('link', { name: 'Calendario' }).click();
   await expect(page.locator('.cal-doubt')).toHaveCount(0);
-  for (let step = 0; step < 12 && !(await page.locator('.cal-band h2').textContent())?.includes('diciembre'); step += 1) await page.getByRole('button', { name: 'Mes siguiente' }).click();
+  // (del 26 al 31 de diciembre, "25.12" es el del año que viene: se busca en el próximo diciembre que la tenga)
+  const chip = page.locator('.cal-chip', { hasText: 'Turno pediatra' });
+  for (let step = 0; step < 12 && !((await page.locator('.cal-band h2').textContent())?.includes('diciembre') && await chip.count()); step += 1) await page.getByRole('button', { name: 'Mes siguiente' }).click();
   await expect(page.locator('.cal-band h2')).toContainText('diciembre');
   await expect(page.locator('.cal-chip', { hasText: 'Turno pediatra' })).toHaveCount(1);
 });
