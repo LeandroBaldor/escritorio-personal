@@ -107,8 +107,8 @@ test('persiste notas, movimiento, diario y gastos', async ({ page }) => {
   await page.getByRole('button', { name: 'Agregar' }).click();
   await expect(page.locator('.expense-row .money-input')).toContainText('$');
   await expect(page.getByLabel('Monto en pesos', { exact: true })).toHaveValue('12,34');
-  await expect(page.locator('.expense-summary-total strong')).toContainText('12,34');
-  await expect(page.locator('.expense-summary-total strong')).toContainText('$');
+  await expect(page.locator('.expense-summary li').filter({ hasText: 'Otros' }).locator('strong')).toContainText('12,34');
+  await expect(page.locator('.expense-summary-total')).toHaveCount(0);
   await expect(page.getByLabel('Fecha', { exact: true })).toHaveValue('23/07/2026');
   const rowCalendar = page.getByLabel('Abrir calendario de fecha', { exact: true });
   await expect(rowCalendar).toBeVisible();
@@ -381,11 +381,12 @@ test('carga meses, guarda gastos en su carpeta y los saca de la lista', async ({
   await rows.nth(0).getByRole('listbox').getByRole('option', { name: '08/2026' }).click();
   await rows.nth(0).getByRole('button', { name: 'Guardar' }).click();
   await expect(rows).toHaveCount(1);
-  await expect(page.locator('.expense-summary-total strong')).toContainText('900,00');
+  await expect(page.locator('.expense-summary li').filter({ hasText: 'Casa' }).locator('strong')).toContainText('900,00');
   await page.getByLabel('Mes de los subtotales').selectOption({ label: '08/2026' });
-  await expect(page.locator('.expense-summary-total strong')).toContainText('1.700,50');
+  await expect(page.locator('.expense-summary li').filter({ hasText: 'Casa' }).locator('strong')).toContainText('1.500,00');
+  await expect(page.locator('.expense-summary li').filter({ hasText: 'Médicos' }).locator('strong')).toContainText('200,50');
   await page.getByLabel('Mes de los subtotales').selectOption({ label: 'Gastos actuales' });
-  await expect(page.locator('.expense-summary-total strong')).toContainText('900,00');
+  await expect(page.locator('.expense-summary li').filter({ hasText: 'Casa' }).locator('strong')).toContainText('900,00');
   await page.getByRole('link', { name: 'Meses guardados' }).click();
   await expect(page.locator('.month-folder-open strong')).toHaveText(['07/2026', '08/2026']);
   await page.getByRole('button', { name: 'Abrir 08/2026' }).click();
@@ -394,7 +395,7 @@ test('carga meses, guarda gastos en su carpeta y los saca de la lista', async ({
   await expect(lines.nth(0)).toContainText('Luz / Casa /');
   await expect(lines.nth(0)).toContainText('$\u00a01.500,00 / No pagado');
   await expect(lines.nth(1)).toContainText('Farmacia / Médicos /');
-  await expect(page.locator('.ledger-total')).toContainText('$\u00a01.700,50');
+  await expect(page.locator('.ledger-total')).toHaveCount(0);
   await page.getByRole('button', { name: 'Editar Luz' }).click();
   const form = page.getByRole('form', { name: 'Editar Luz' });
   await form.getByLabel('Gasto').fill('Electricidad');
@@ -413,7 +414,7 @@ test('carga meses, guarda gastos en su carpeta y los saca de la lista', async ({
   await expect(lines.nth(1)).toContainText('Farmacia / Médicos /');
   await page.getByRole('button', { name: 'Borrar Farmacia' }).click();
   await expect(lines).toHaveCount(1);
-  await expect(page.locator('.ledger-total')).toContainText('$\u00a01.800,00');
+  await expect(page.locator('.ledger-categories')).toContainText('$\u00a01.800,00');
   await page.reload();
   await page.getByRole('button', { name: 'Abrir 08/2026' }).click();
   await expect(lines).toHaveCount(1);

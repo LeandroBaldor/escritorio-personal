@@ -260,7 +260,6 @@ export function Expenses() {
       {months.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
     </select></label>
     <ul>{EXPENSE_CATEGORIES.map(c => <li key={c}><span>{c}</span><strong>{summary.error ? '—' : money(summary.byCategory[c])}</strong></li>)}</ul>
-    <div className="expense-summary-total"><span>Total (Ingresos − Egresos)</span><strong>{summary.error ? '—' : money(summary.sum)}</strong></div>
     {summary.error && <small role="alert">{summary.error}</small>}
     <FloatingCalculator />
   </aside></div></section>;

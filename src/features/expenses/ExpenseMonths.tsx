@@ -133,7 +133,6 @@ export function ExpenseMonths() {
                       <strong>{monthIncome(month)}</strong>
                     </div>
                   </div>}
-                  <p className="ledger-total"><span>Total del mes</span><strong>{monthTotal(month)}</strong></p>
                 </div>
               </div>
               : months.length === 0
