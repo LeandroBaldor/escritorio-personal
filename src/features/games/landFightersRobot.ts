@@ -555,7 +555,7 @@ export function createRobot(R: Robot, sheets: Sheets): RobotPuppet {
         lining('pelvis', pin, m.hip[s], hub, hub, m.hips, s === far);
       }
     }
-    if (on('legF')) leg(far, true); if (on('legN')) leg(near, false);
+    if (on('legF')) leg(far, true); if (on('legN') && (!R.core || !trunk)) leg(near, false);
     if (trunk) piece('torso', ART.waist, m.waist, m.torso); if (trunk && R === RED) { // el encastre del hombro, que se ve cuando el brazo se adelanta
       const c = onTorso([ART.shN[0] - 28, ART.shN[1] - 6]);
       for (const [r, inside, rim] of [[74, '#1a1517', '#050405'], [56, '#4a4346', '#0b090a'], [36, '#241e20', '#0b090a'], [17, '#7a7074', '#0b090a']] as const) {
@@ -563,6 +563,7 @@ export function createRobot(R: Robot, sheets: Sheets): RobotPuppet {
         ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, 7); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = rim; ctx.lineWidth = 5; ctx.stroke();
       }
     } if (!trunk) { /* nada */ } else if (shorts) waistband(); else { if (!R.soft) flap(); piece('pelvis', ART.hipC, onHips(ART.hipC), m.hips); if (R.soft) flap(); }
+    if (R.core && trunk && on('legN')) leg(near, false); // (los dos robots: la pierna cercana pasa por delante de la entrepierna)
     if (on('head')) piece('head', ART.neck, onTorso(ART.neck), m.head); if (trunk && R.packs?.over) packN();
     if (on('head') && ART.hang) piece('hang', ART.hang, add(onTorso(ART.neck), rot(up(ART.hang, ART.neck), m.head)), m.torso * 0.25 + sway * 2.2); // las puntas de la vincha
     if (!only && flown & 2) socket(near, 1.1);

@@ -1996,8 +1996,8 @@ const LOF_POWER: Record<string, { file: string; volume: number; every?: number; 
   aura: { file: 'ataque-duro', volume: 1, long: true }, leap: { file: 'ataque-shark', volume: 1 }, 'shot-bullet': { file: 'ataque-f11', volume: 1, every: 3.4, long: true }, 'shot-bigFire': { file: 'ataque-inferno', volume: 1.1 },
   electric: { file: 'ataque-karate', volume: 0.85, long: true }, 'start-mouthSpikes': { file: 'ataque-mantis', volume: 1 }, 'shot-acid': { file: 'ataque-mutante', volume: 1.1, every: 1 }, 'shot-sting': { file: 'ataque-spider', volume: 0.7, vary: 0.05 }, 'shot-fire': { file: 'ataque-tony', volume: 0.85, vary: 0.04 },
   // Los cuatro nuevos usan sonidos que ya estaban (el láser y los truenos, más abajo).
-  // Los de los 19 del 1/1/2027. El 2/1/2027 el usuario mandó los de Anubis, los tres Cyber, Dark Fight, Diabliator, Imhotep y Lava Titan; los demás usan los que ya estaban.
-  'shot-orb': { file: 'ataque-tony', volume: 0.75, vary: 0.05 }, 'shot-dragonet': { file: 'ataque-tony', volume: 0.85, vary: 0.05 }, 'shot-moon': { file: 'ataque-inferno', volume: 1.05 }, 'shot-cross': { file: 'ataque-inferno', volume: 0.95 }, 'shot-spit': { file: 'ataque-mutante', volume: 1.1, every: 1.2 },
+  // Los de los 19 del 1/1/2027. El 2/1/2027 el usuario mandó los de Anubis, los tres Cyber, Dark Fight, Diabliator, Imhotep, Lava Titan, Evil Piranha y Van Helsing; los demás usan los que ya estaban.
+  'shot-orb': { file: 'ataque-tony', volume: 0.75, vary: 0.05 }, 'shot-dragonet': { file: 'ataque-tony', volume: 0.85, vary: 0.05 }, 'shot-moon': { file: 'ataque-inferno', volume: 1.05 }, 'shot-cross': { file: 'ataque-helsing', volume: 1.1 }, 'shot-fish': { file: 'ataque-piranha', volume: 1, vary: 0.07 }, 'shot-spit': { file: 'ataque-mutante', volume: 1.1, every: 1.2 },
   'curse-gold': { file: 'ataque-anubis', volume: 1.05, long: true }, 'curse-smoke': { file: 'ataque-imhotep', volume: 1.05, long: true }, 'curse-lava': { file: 'ataque-lava', volume: 1.1, long: true },
   'shot-rocket': { file: 'ataque-cyber', volume: 1 }, 'start-shadowCombo': { file: 'ataque-darkfight', volume: 1.1 }, 'start-mimic': { file: 'ataque-diabliator', volume: 1.1 },
   'lights-off': { file: 'luz', volume: 1.15 }, 'lights-on': { file: 'luz', volume: 1.15 }, dock: { file: 'metal-2', volume: 0.55, vary: 0.05 }, 'shot-dragon': { file: 'ataque-inferno', volume: 1.1 }, shock: { file: 'ataque-karate', volume: 0.85, long: true },
@@ -2014,10 +2014,10 @@ export function playLofPower(what: string, side: 0 | 1) {
   const boom = (k: number) => { if (playSample(invBazookaBoomUrl, k)) return; tone(c, 'sine', 130 * v(), 34, t, 0.45 * k + 0.15, 1.1 * k); burst(c, 'lowpass', 900 * v(), t, 0.4 * k + 0.1, 1.1 * k); };
   if (what === 'poof-dark') return; // (Dark Fight: ya suena su ataque)
   if (what === 'poof-red') { if (t - (lofAt['start-mimic' + side] ?? -9) < 1) return; burst(c, 'lowpass', 900 * v(), t, 0.55, 1); burst(c, 'bandpass', 2200, t, 0.22, 0.4); tone(c, 'sine', 210, 52, t, 0.5, 0.5); return; }
-  if (what === 'shot-fish') { burst(c, 'bandpass', 1500 * v(), t, 0.16, 0.7); tone(c, 'sine', 420 * v(), 880, t, 0.12, 0.16); return; }
   if (what === 'shot-bomb') { tone(c, 'sine', 1900 * v(), 520, t, 0.55, 0.07); return; }
   if (what === 'boom-orb') { tone(c, 'sine', 900 * v(), 160, t, 0.25, 0.35); burst(c, 'highpass', 2800, t, 0.16, 0.4); return; }
   if (what === 'boom-moon' || what === 'boom-cross') { boom(0.8); tone(c, 'sine', 660 * v(), 220, t, 0.6, 0.25); return; }
+  if (what === 'tick-gold') { boom(0.34); return; } // (las explosiones del fuego de Anubis)
   if (what === 'boom-rocket') { boom(1.1); return; } if (what === 'boom-bomb' || what === 'boom-dragonet') { boom(0.5); return; }
   if (what === 'boom-spit') { burst(c, 'highpass', 3000 * v(), t, 0.22, 0.2); burst(c, 'lowpass', 700, t, 0.07, 0.45); return; }
   if (what === 'shot-missile' || what === 'shot-fist') { burst(c, 'bandpass', 900 * v(), t, 0.45, 0.8); burst(c, 'highpass', 3000, t, 0.12, 0.3); tone(c, 'sawtooth', 190 * v(), 520, t, 0.32, 0.1); }

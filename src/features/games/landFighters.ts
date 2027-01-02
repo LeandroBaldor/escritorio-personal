@@ -9,7 +9,7 @@ export type Blood = 'red' | 'yellow' | 'green' | 'black' | 'violet' | 'lava';
 export type CharacterId = 'red' | 'f11' | 'tony' | 'champ' | 'mantis' | 'karate' | 'inferno' | 'duro' | 'ninja' | 'cyborg' | 'dracula' | 'verde' | 'shark' | 'mutante' | 'ranger' | 'spider' | 'destroyer' | 'dragon' | 'frank' | 'thor' | 'pupo'
   | 'anubis' | 'cazador' | 'armor' | 'redman' | 'reptile' | 'darkfight' | 'diabliator' | 'piranha' | 'tiger' | 'wolf' | 'imhotep' | 'orco' | 'lava' | 'leonidas' | 'minotauro' | 'ronin' | 'scott' | 'helsing' | 'xeno';
 export const CHARACTERS: { id: CharacterId; name: string; text: string; step: number; body: number; blood: Blood; power: number; speed: number; reach: [number, number]; color: string }[] = [
-  { id: 'red', name: 'Red Destroyer', text: 'Robot · pesado y fuerte', step: 1.09, body: 0.71, blood: 'yellow', power: 1.63, speed: 0.9, reach: [1.25, 1.22], color: '#ef4444' },
+  { id: 'red', name: 'Red Destroyer', text: 'Robot · pesado y fuerte', step: 1.25, body: 0.82, blood: 'yellow', power: 1.63, speed: 0.9, reach: [1.44, 1.4], color: '#ef4444' },
   { id: 'f11', name: 'F11-800', text: 'Robot · alado y filoso', step: 0.95, body: 0.58, blood: 'yellow', power: 1.23, speed: 0.98, reach: [1.09, 1.09], color: '#84e02c' },
   { id: 'tony', name: 'Tony', text: 'Muay thai · rápido', step: 1, body: 0.43, blood: 'red', power: 0.81, speed: 1.12, reach: [0.99, 1.14], color: '#f43f5e' },
   { id: 'champ', name: 'Champ', text: 'Boxeador · una mole', step: 1, body: 0.53, blood: 'red', power: 1.01, speed: 0.92, reach: [1.1, 1.14], color: '#eab308' },
@@ -59,14 +59,15 @@ const NEWER: { id: CharacterId; name: string; text: string; like: CharacterId; b
 const LIKE = Object.fromEntries(NEWER.map(n => [n.id, n.like])) as Partial<Record<CharacterId, CharacterId>>;
 // A quién se parece para pelear (los demás, a sí mismos).
 export const likeOf = (id: CharacterId): CharacterId => LIKE[id] ?? id;
-const HELSING = 1.06; // (Van Helsing, un poco más alto que Black Ninja)
+// Cuánto más grande que el que se le parece: Van Helsing, un poco más alto; los otros tres, pedido del usuario (2/1/2027).
+const SIZE: Partial<Record<CharacterId, number>> = { helsing: 1.06, diabliator: 1.1, orco: 1.1, lava: 1.15 };
 for (const { id, name, text, like, blood, color } of NEWER) {
-  const b = CHARACTERS.find(c => c.id === like)!, k = id === 'helsing' ? HELSING : 1, r = (v: number) => Math.round(v * k * 100) / 100;
-  CHARACTERS.push({ ...b, id, name, text, blood, color, step: r(b.step), reach: [r(b.reach[0]), r(b.reach[1])] });
+  const b = CHARACTERS.find(c => c.id === like)!, k = SIZE[id] ?? 1, r = (v: number) => Math.round(v * k * 100) / 100;
+  CHARACTERS.push({ ...b, id, name, text, blood, color, step: r(b.step), body: id === 'helsing' ? b.body : r(b.body), reach: [r(b.reach[0]), r(b.reach[1])] });
 }
 // Los que el usuario pidió agrandar, comparados con su dibujo original (`step`, `body` y `reach` ya están con ese tamaño).
-export const GROW: Partial<Record<CharacterId, number>> = { red: 1.15, cyborg: 1.15, shark: 1.15, spider: 1.15, mutante: 1.2, destroyer: 1.265, frank: 1.38, thor: 1.1, pupo: 0.6, helsing: HELSING };
-for (const { id, like } of NEWER) if (GROW[like]) GROW[id] = GROW[like];
+export const GROW: Partial<Record<CharacterId, number>> = { red: 1.3225, cyborg: 1.15, shark: 1.15, spider: 1.15, mutante: 1.2, destroyer: 1.265, frank: 1.38, thor: 1.1, pupo: 0.6 };
+for (const { id, like } of NEWER) if (GROW[like] || SIZE[id]) GROW[id] = (GROW[like] ?? 1) * (SIZE[id] ?? 1);
 export const growOf = (id: CharacterId) => GROW[id] ?? 1;
 export const isTiny = (id: CharacterId) => growOf(id) < 0.7, smallOf = (id: CharacterId) => Math.min(1, growOf(id)); // (smallOf: solo achica, no agranda)
 // Cómo salta el que salta distinto: `v`, con qué velocidad despega; `g`, cuánto más rápido cae; `hop`, el impulso de los golpes que despegan.
@@ -167,9 +168,9 @@ export const HITS: Record<Move, { damage: number; push: number; stun: number; y:
   bats: { damage: 3.3, push: 1, stun: 0.3, y: 1.3, lift: 2.4 }, torpedo: { damage: 12.5, push: 7.5, stun: 1.1, y: 1.1, lift: 3.6 }, acid: { damage: 1.8, push: 0.9, stun: 0.3, y: 1.3, lift: 2.2 }, grenades: { damage: 3.9, push: 1.6, stun: 0.4, y: 1.1, lift: 4 }, chestSpikes: { damage: 3.3, push: 1.1, stun: 0.3, y: 1.3, lift: 2.4 },
   laser: { damage: 2.8, push: 0.5, stun: 0.3, y: 1.3, lift: 2.8 }, fireDragon: { damage: 18, push: 6.5, stun: 1.1, y: 1.2, lift: 4 }, rocketArms: { damage: 7.4, push: 3.2, stun: 0.6, y: 1.35, lift: 4 }, thunder: { damage: 3.2, push: 0.2, stun: 0.4, y: 1.4 }, blackout: { damage: 2.3, push: 1.5, stun: 0.42, y: 1.2, lift: 4.4 },
   // (goldFire, blackSmoke y lavaRain: lo que saca cada medio segundo)
-  goldFire: { damage: 2.1, push: 0, stun: 0.12, y: 1.2 }, blackSmoke: { damage: 2.2, push: 0, stun: 0.12, y: 1.2 }, lavaRain: { damage: 2.5, push: 0, stun: 0.12, y: 1.2 }, mimic: { damage: 0, push: 0, stun: 0, y: 1 }, energyPunches: { damage: 2.2, push: 1.8, stun: 0.42, y: 1.3, lift: 3 }, rocket: { damage: 12.5, push: 6.5, stun: 1.1, y: 1.2, lift: 4 },
+  goldFire: { damage: 2.1, push: 0, stun: 0.12, y: 1.2 }, blackSmoke: { damage: 1.7, push: 0, stun: 0.12, y: 1.2 }, lavaRain: { damage: 2.5, push: 0, stun: 0.12, y: 1.2 }, mimic: { damage: 0, push: 0, stun: 0, y: 1 }, energyPunches: { damage: 2.2, push: 1.8, stun: 0.42, y: 1.3, lift: 3 }, rocket: { damage: 12.5, push: 6.5, stun: 1.1, y: 1.2, lift: 4 },
   shadowCombo: { damage: 1.6, push: 0.5, stun: 0.5, y: 1.3, lift: 4 }, piranhas: { damage: 3.2, push: 1, stun: 0.3, y: 1.3, lift: 2.4 }, tigerRush: { damage: 1.9, push: 0.4, stun: 0.36, y: 1.35, lift: 4 }, redMoon: { damage: 15.5, push: 6.5, stun: 1.1, y: 1.2, lift: 4 }, tripleSmash: { damage: 5, push: 0.5, stun: 0.78, y: 1.4, lift: 3.6 },
-  missileKick: { damage: 18, push: 8, stun: 1.1, y: 1.1, lift: 3.6 }, quakeLift: { damage: 24, push: 5, stun: 1.1, y: 1.35, lift: 5.4 }, dragonKicks: { damage: 2.5, push: 1.2, stun: 0.36, y: 1.2, lift: 3 }, airstrike: { damage: 2.4, push: 0.5, stun: 0.3, y: 1.3, lift: 3.4 }, goldCross: { damage: 18, push: 6.5, stun: 1.1, y: 1.2, lift: 4 }, spits: { damage: 1.4, push: 0.6, stun: 0.26, y: 1.3, lift: 2.4 },
+  missileKick: { damage: 18, push: 13, stun: 1.5, y: 1.1, lift: 5.4 }, quakeLift: { damage: 24, push: 5, stun: 1.1, y: 1.35, lift: 5.4 }, dragonKicks: { damage: 2.5, push: 1.2, stun: 0.36, y: 1.2, lift: 3 }, airstrike: { damage: 2.4, push: 0.5, stun: 0.3, y: 1.3, lift: 3.4 }, goldCross: { damage: 18, push: 6.5, stun: 1.1, y: 1.2, lift: 4 }, spits: { damage: 1.4, push: 0.6, stun: 0.26, y: 1.3, lift: 2.4 },
 };
 // Cómo quedó: golpeado arriba o abajo, golpeado con la guardia alta (bloqueó) o noqueado.
 export type Hurt = 'high' | 'low' | 'block' | 'ko';
@@ -222,7 +223,7 @@ export const isLow = (m: Move) => m === 'lowJab' || m === 'lowCross' || m === 'l
 // usuario). SLIDE_V: con qué velocidad salen; SLIDE: cuánto avanzan antes de pegar, en metros.
 const SLIDE_V = 5.2; export const SLIDE = 0.5;
 // Los humanos y los que miden como ellos caminan más lento y sus pasos suenan más bajo (pedido del usuario, 2/1/2027; antes 0,9 y solo algunos).
-export const MAN_WALK = 0.6; // (los pesados, que ya eran lentos, 0,85)
+export const MAN_WALK = 0.6, TINY_WALK = 0.38; // (los pesados, que ya eran lentos, 0,85; Pupo Man, más lento todavía porque es más chico)
 export const manSized = (id: CharacterId) => kindOf(id) === 'human' || growOf(id) < 1.1;
 export const slides = (own: CharacterId, id = likeOf(own)) => kindOf(id) === 'human' || growOf(id) === 1;
 export const isPunch = (m: Move | null) => m === 'jab' || m === 'upper' || m === 'lowJab' || m === 'lowCross';
@@ -329,7 +330,7 @@ export function stepFighter(f: Fighter, real: FighterInput, dt: number, foe?: Pi
   if (dive && f.phase !== 'air') { f.phase = 'air'; f.phaseT = 0; f.y = 0.01; f.vx = f.face * (f.move === 'missileKick' ? KICK.speed : 9); }
   // Los pies: en el piso acelera y frena rápido; pegando no camina; en el aire conserva el envión.
   const lunge = isTriple(f.move) || f.move === 'flipKick' || f.move === 'dropKick' || (f.move === 'slam' && f.phase === 'air' && !f.landed) || f.move === 'tigerRush' || f.move === 'tripleSmash' || f.move === 'shadowCombo' || f.move === 'quakeLift' || (f.move === 'torpedo' || f.move === 'missileKick') && f.phase === 'air';
-  const walkPace = pace * (manSized(f.id) ? build === heavy ? 0.85 : MAN_WALK : 1);
+  const walkPace = pace * (isTiny(f.id) ? TINY_WALK : manSized(f.id) ? build === heavy ? 0.85 : MAN_WALK : 1);
   const goal = f.dash > 0 ? -f.face * DASH_V * Math.sqrt(build.pace) : lunge ? f.vx : f.phase === 'air' ? dir * AIR_SPEED * pace : f.phase === 'ground' && !f.move && !f.duck && !f.guard ? dir * (dir === f.face ? WALK_SPEED : BACK_SPEED) * walkPace : f.phase === 'crouch' ? f.vx : 0;
   const rate = f.dash > 0 ? 60 : hurt ? (f.phase === 'air' ? 1 : 9) : f.phase === 'air' ? 5 * pace : 14 * pace;
   f.vx += Math.max(-rate * dt, Math.min(rate * dt, goal - f.vx));

@@ -8,17 +8,20 @@ import type { Wound } from './landFightersPowers';
 
 export type CurseKind = 'gold' | 'smoke' | 'lava';
 // Lo que le queda encima al rival: cada CURSE_EVERY segundos lo lastima. Con la guardia alta en el momento justo, dura mucho menos.
-export interface CurseState { kind: CurseKind; t: number; next: number; move: Power; volley: number }
+export interface CurseState { kind: CurseKind; t: number; next: number; move: Power; volley: number; long: number } // (long: cuánto iba a durar)
 export const CURSES: Partial<Record<Power, { kind: CurseKind; at: number }>> = { goldFire: { kind: 'gold', at: 0.56 }, blackSmoke: { kind: 'smoke', at: 0.62 }, lavaRain: { kind: 'lava', at: 0.62 } };
 export const CURSE_T = 5, CURSE_EVERY = 0.5, CURSE_GUARD = 1.5;
-export const newCurse = (f: Fighter, kind: CurseKind, t: number): CurseState => ({ kind, t, next: CURSE_EVERY, move: f.move as Power, volley: f.volley });
+export const newCurse = (f: Fighter, kind: CurseKind, t: number): CurseState => ({ kind, t, next: CURSE_EVERY, move: f.move as Power, volley: f.volley, long: t });
+// El humo negro de Imhotep: mientras se le junta la energía, el rival va flotando para arriba y no puede hacer nada (con la guardia alta, no).
+export const FLOAT = { top: 1.35, rise: 2.6 };
+export const floats = (f: Fighter) => f.curse?.kind === 'smoke' && f.curse.long >= CURSE_T && f.hurt !== 'ko';
 // Dark Fight: cuándo desaparece, cuándo aparece atrás del rival y cada golpe (piña, patada, piña, patada, piña, patada).
 export const SHADOW = { gone: 0.42, back: 0.78, hits: [0.9, 1.12, 1.36, 1.58, 1.82, 2.08] };
 // Evil Tiger: el salto y las ocho piñas. King Orco: los tres martillazos (salta solo para el primero).
 export const TIGER = { leap: 0.3, land: 0.8, hits: Array.from({ length: 8 }, (_, i) => 0.88 + i * 0.13) }, SMASHES = [0.66, 1.2, 1.74];
 // Minotauro: cae, el rival se va para arriba, vuela hasta él y lo espera con el gancho.
 export const PULL = { leap: 0.3, v: 5.6, quake: 1.04, top: 1.5, hit: 1.95, height: 2.2 };
-export const KICK = { from: 0.42, to: 1.05, speed: 10.5, y: 0.5 }; // Leonidas
+export const KICK = { from: 0.42, to: 1.05, speed: 15, y: 0.5, hold: 0.98 }; // Leonidas (hold: si el rival está lejos, sigue volando hasta que llega)
 export const MORPH_AT = 0.55; // Diabliator
 // En cuál de sus golpes va el que corre atrás del rival mientras pega: para que le lleguen todos.
 export const nextHit = (m: Power, t: number): number | null => (m === 'shadowCombo' ? SHADOW.hits : m === 'tigerRush' ? [TIGER.land, ...TIGER.hits] : m === 'tripleSmash' ? SMASHES : []).find(h => h > t) ?? null;
@@ -51,6 +54,7 @@ export function performStrike(m: Match, side: Side, was: number, wound: Wound) {
   if (mv === 'tripleSmash') SMASHES.forEach((t, i) => { if (at(t - 0.08)) m.events.push({ type: 'swing', side, move: 'smash' }); if (at(t)) blow(i, 3, 0.65); });
   if (mv === 'missileKick') {
     if (at(KICK.from)) m.events.push({ type: 'swing', side, move: 'flipKick' });
+    if (!finale && !f.landed && now >= KICK.hold && f.phase === 'air' && foe.hurt !== 'ko' && !foe.hidden && foe.y < 4 && gap > 0.2 && Math.abs(f.x) < ARENA - 0.05) f.moveT = KICK.hold;
     if (!finale && !f.landed && now >= KICK.from && now < KICK.to && gap > -0.2 && gap < characterOf(f.id).body + characterOf(foe.id).body + 0.5 && foe.y < f.y + 1.2 && foe.hurt !== 'ko') { f.landed = true; f.vx = -f.face * 1.8; f.vy = 2.2; wound(m, side, mv, foe.x - f.face * 0.2, foe.y + 1.15 * growOf(foe.id), f.face, { volley: f.volley, last: true }); }
   }
   if (mv === 'quakeLift') {
@@ -78,8 +82,13 @@ export function stepCurses(m: Match, dt: number, wound: Wound) {
     const f = m.f[s], c = f.curse; if (!c) continue; c.t -= dt; c.next -= dt;
     if (c.next <= 0) {
       c.next += CURSE_EVERY; const from = m.f[s ? 0 : 1];
-      if (m.phase === 'fight' && !f.hidden && !(m.hp[s] <= LAST + 1e-6 && m.spent[s] === c.volley)) wound(m, s ? 0 : 1, c.move, f.x, f.y + tall(f) * 0.6, f.face, { volley: c.volley, soft: true });
+      if (m.phase === 'fight' && !f.hidden && !(m.hp[s] <= LAST + 1e-6 && m.spent[s] === c.volley)) wound(m, s ? 0 : 1, c.move, f.x, f.y + tall(f) * 0.6, Math.round(c.t / CURSE_EVERY) % 2 ? (-f.face as 1 | -1) : f.face, { volley: c.volley, soft: true });
       if (from.hurt === 'ko') c.t = Math.min(c.t, 0.5);
+    }
+    if (floats(f) && m.phase === 'fight' && !f.hidden) {
+      const age = c.long - c.t, u = Math.min(1, age / FLOAT.rise), to = FLOAT.top * u * u * (3 - 2 * u) + 0.07 * Math.sin(age * 3.1) * u; f.move = null; f.want = null; f.grab = null; f.guard = false; f.duck = false; f.dash = 0; f.flung = false;
+      f.y = Math.max(0.01, f.y + (to - f.y) * (1 - Math.exp(-7 * dt))); f.vy = 0; f.vx *= 1 - 5 * dt; f.phase = 'air'; f.hurt = 'high'; f.stun = 1; f.hurtT = 0.3 + 0.1 * Math.sin(age * 2.3);
+      if (c.t <= 0) f.stun = f.hurtT + 0.25;
     }
     if (c.t <= 0) f.curse = null;
   }

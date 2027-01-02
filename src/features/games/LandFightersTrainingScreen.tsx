@@ -14,7 +14,8 @@ import { POWER_TEXT, powerText } from './landFightersPowers';
 import { mimicOf } from './landFightersStrikes';
 import { getUp, knockOut, newTraining, setFoe, setTimed, stepTraining, takeTraining, trainingDone, type Training, type TrainingEvent } from './landFightersTraining';
 import type { FighterView } from './landFightersView';
-import { hushLof, keepLofPower, lofCountReady, playLofBell, playLofCount, playLofFall, playLofHit, playLofPain, playLofPower, playLofServo, playLofSplash, playLofStep, playLofSwing, playLofVoice, playWinFanfare, preloadLofSounds, preloadLofVoices, setLofLoop } from './sounds';
+import { softHits } from './landFightersFx2';
+import { hushLof, keepLofPower, lofCountReady, panLofVoice, playLofBell, playLofCount, playLofFall, playLofHit, playLofPain, playLofPower, playLofServo, playLofSplash, playLofStep, playLofSwing, playLofVoice, playWinFanfare, preloadLofSounds, preloadLofVoices, setLofLoop } from './sounds';
 
 type Act = keyof FighterInput;
 const STEP = 1 / 120, MUSIC = 0.45, CROWD = 0.3, SLOW = 0.22, STEPS = { robot: 1, cyborg: 0.45, human: 0, creature: 0 } as const;
@@ -80,6 +81,7 @@ export function LandFightersTraining({ id, best, onScore, onExit, onPick, onAgai
       const sound = () => { const on = !document.hidden && !ended, l = live.current; setLofLoop('musica', on && l.music ? MUSIC * (l.state === 'paused' ? 0.4 : 1) : 0); setLofLoop('publico', on && l.crowd ? CROWD : 0); }; sound(); const timer = window.setInterval(sound, 250);
       const say = (text: string, k: Banner['kind'], sub?: string) => setBanner({ id: ++bannerId, text, kind: k, sub });
       const servo = () => { if (kind === 'robot' || kind === 'cyborg') playLofServo(kind === 'cyborg'); };
+      const pan = () => (t.foe ? t.f.x <= t.foe.x ? -1 : 1 : 0); // la voz, por el parlante del lado donde está (solo, por los dos)
       const show = (e: TrainingEvent) => {
         if (e.type === 'round') { v.clean(); say(`ROUND ${e.round}`, 'round', e.round === 1 ? '¡Rompé todas las cajas que puedas!' : e.round === ROUNDS ? 'Último round' : undefined); }
         else if (e.type === 'count') { say(String(e.n), 'count'); if (e.n === 3) playLofCount(); }
@@ -87,12 +89,13 @@ export function LandFightersTraining({ id, best, onScore, onExit, onPick, onAgai
         else if (e.type === 'start') playLofBell(1, 1.7); // (la campana, cuando termina de decir FIGHT)
         else if (e.type === 'warning') playLofBell(1);
         else if (e.type === 'bell') { playLofBell(3); say(t.phase === 'over' ? '¡TIEMPO!' : `FIN DEL ROUND ${t.round}`, 'end', `Rompiste ${boxes(t.rounds[t.round - 1])}`); }
-        else if (e.type === 'talk') playLofVoice(id, 0, 0);
+        else if (e.type === 'talk') playLofVoice(id, 0, pan());
         else if (e.type === 'crate') { v.power({ type: 'boom', kind: 'missile', x: e.x, y: e.y, size: 0.72 }, 1); v.point(e.x, e.y); playLofPower('boom-missile', 0); } // la explosión del juego
         else if (e.type === 'block') { playLofHit(false, 0.6, true); v.spark(); }
         else if (e.type === 'hit') { // el rival quieto
-          const foe = t.foe; if (!foe) return; const k = kindOf(foe.id), metal = k === 'robot' || k === 'cyborg', force = e.soft ? 0.22 : Math.max(0.55, Math.min(2, e.damage / DAMAGE / 3.6));
-          v.hit({ x: e.x, y: e.y, dir: e.dir, victim: foe.id, force, side: 1 }); if (e.soft) return; playLofHit(metal, force); playLofSplash(force); if (k === 'human' || k === 'cyborg') playLofPain();
+          const foe = t.foe; if (!foe) return; const k = kindOf(foe.id), metal = k === 'robot' || k === 'cyborg', force = Math.max(0.55, Math.min(2, e.damage / DAMAGE / 3.6));
+          if (e.soft) { for (const [up, f] of softHits(e.move)) v.hit({ x: e.x, y: e.y + up, dir: e.dir, victim: foe.id, force: f, side: 1 }); if (e.move === 'goldFire') playLofPower('tick-gold', 1); else if (e.move === 'lavaRain') playLofSplash(0.8); return; }
+          v.hit({ x: e.x, y: e.y, dir: e.dir, victim: foe.id, force, side: 1 }); playLofHit(metal, force); playLofSplash(force); if (k === 'human' || k === 'cyborg') playLofPain(-pan());
         }
         else if (e.type === 'thud') playLofStep(0, e.speed < 4); // (las que caen fuerte suenan más)
         else if (e.type === 'jump') servo();
@@ -101,14 +104,14 @@ export function LandFightersTraining({ id, best, onScore, onExit, onPick, onAgai
         else if (e.type !== 'over') { v.power(e, t.f.face); playLofPower(e.type === 'shot' || e.type === 'boom' ? `${e.type}-${e.kind}` : e.type === 'buff' ? POWERS[id] : e.type === 'lights' ? `lights-${e.on ? 'on' : 'off'}` : e.type === 'curse' ? `curse-${e.kind}` : e.type === 'poof' ? `poof-${e.look}` : e.type, e.type === 'shock' ? 1 : 0); }
       };
       floor.current = {
-        ko: () => { const f = t.f; if (f.hurt === 'ko' || t.phase === 'over') return; const metal = kind === 'robot' || kind === 'cyborg'; v.hit({ x: f.x, y: f.y + 1.45, dir: -f.face, victim: id, force: 1.5 }); knockOut(t); playLofHit(metal, 1.5); playLofSplash(1.5); if (kind === 'human' || kind === 'cyborg') playLofPain(); window.setTimeout(() => { if (!gone) playLofFall(); }, 650); },
+        ko: () => { const f = t.f; if (f.hurt === 'ko' || t.phase === 'over') return; const metal = kind === 'robot' || kind === 'cyborg'; v.hit({ x: f.x, y: f.y + 1.45, dir: -f.face, victim: id, force: 1.5 }); knockOut(t); playLofHit(metal, 1.5); playLofSplash(1.5); if (kind === 'human' || kind === 'cyborg') playLofPain(pan()); window.setTimeout(() => { if (!gone) playLofFall(); }, 650); },
         up: () => { getUp(t); v.clean(); },
         rain: on => { t.rain = on; }, timed: on => setTimed(t, on),
       };
       const advance = (dt: number) => {
         time += dt; left += dt;
         while (left >= STEP) { left -= STEP; const i = { ...input.current }; for (const a of tapped.current) i[a] = true; tapped.current.clear(); stepTraining(t, i, STEP); for (const e of takeTraining(t)) show(e); }
-        const f = t.f; keepLofPower(0, t.phase === 'fight' && (f.move === 'barrage' || f.move === 'flame' || f.move === 'laser' || f.buff > 0)); keepLofPower(1, !!t.foe && t.foe.shock > 0); keepLofPower(3, t.phase === 'fight' && !!(t.foe ?? t.ghost).curse);
+        const f = t.f; keepLofPower(0, t.phase === 'fight' && (f.move === 'barrage' || f.move === 'flame' || f.move === 'laser' || f.buff > 0)); panLofVoice(0, pan()); keepLofPower(1, !!t.foe && t.foe.shock > 0); keepLofPower(3, t.phase === 'fight' && !!(t.foe ?? t.ghost).curse);
         const key = JSON.stringify(hudOf(t)); if (key !== shown) { shown = key; setHud(hudOf(t)); }
         if (trainingDone(t) && !ended) { ended = true; setBanner(null); setState('done'); if (!t.eased) live.current.onScore(t.score); playWinFanfare(); }
         return dt;

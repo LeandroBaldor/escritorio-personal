@@ -13,6 +13,7 @@ import { mimicOf } from './landFightersStrikes';
 import { COUNT_AT, DAMAGE, FULL, LAST, ROUNDS, ROUND_TIME, isDone, newMatch, percent, stepMatch, takeEvents, type Match, type MatchEvent, type Side } from './landFightersMatch';
 import type { FighterView } from './landFightersView';
 import { FACES } from './landFightersPics';
+import { softHits } from './landFightersFx2';
 import { hushLof, keepLofPower, lofCountReady, panLofVoice, playLofBell, playLofCount, playLofFall, playLofHit, playLofPain, playLofPower, playLofServo, playLofSplash, playLofStep, playLofSwing, playLofVoice, preloadLofSounds, preloadLofVoices, setLofLoop } from './sounds';
 
 export interface FightSetup { n: number; ids: [CharacterId, CharacterId]; two: boolean; level: number; title: string; labels: [string, string] }
@@ -93,7 +94,7 @@ export function Fight({ setup, onEnd, onExit }: { setup: FightSetup; onEnd: (r: 
         else if (e.type === 'jump') { servo(e.side); }
         else if (e.type === 'step') playLofStep(STEPS[kinds[e.side]], e.soft, manSized(ids[e.side]));
         else if (e.type === 'block') { playLofHit(metal(e.side), 0.6, true); v.spark(); }
-        else if (e.type === 'hit' && e.soft) v.hit({ x: e.x, y: e.y, dir: e.dir, victim: ids[e.side], force: 0.22 });
+        else if (e.type === 'hit' && e.soft) { for (const [up, force] of softHits(e.move)) v.hit({ x: e.x, y: e.y + up, dir: e.dir, victim: ids[e.side], force }); if (e.move === 'goldFire') playLofPower('tick-gold', e.side); else if (e.move === 'lavaRain') playLofSplash(0.8); }
         else if (e.type === 'hit') {
           const force = Math.max(0.55, Math.min(2, (e.ko ? 5.6 : e.damage / DAMAGE) / 3.6));
           v.hit({ x: e.x, y: e.y, dir: e.dir, victim: ids[e.side], force }); playLofHit(metal(e.side), force); playLofSplash(force); if (kinds[e.side] === 'human' || kinds[e.side] === 'cyborg') playLofPain(panOf(e.side)); setHurt(h => (e.side ? [h[0], h[1] + 1] : [h[0] + 1, h[1]]));

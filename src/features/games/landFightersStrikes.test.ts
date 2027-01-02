@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MOVES, POWERS, characterOf, likeOf, noFighterInput, type CharacterId, type FighterInput } from './landFighters';
+import { MOVES, POWERS, characterOf, growOf, likeOf, noFighterInput, type CharacterId, type FighterInput } from './landFighters';
 import { newMatch, stepMatch, takeEvents, type Match, type MatchEvent } from './landFightersMatch';
 
 vi.setConfig({ testTimeout: 60000 }); // (simulan peleas enteras; en GitHub tardan más)
@@ -40,5 +40,11 @@ describe('Land of Fighters: los ataques de los 19 nuevos', () => {
     expect(top).toBeGreaterThan(1.5); expect(hits(ev, 'quakeLift')).toHaveLength(1); expect(m.f[0].grab).toBeNull();
   });
   it('Leonidas vuela con la patada y deja al rival lejos', () => { const m = ready('leonidas', 'tony', 3.5), x = m.f[1].x; expect(hits(run(m, 1.6, power), 'missileKick')).toHaveLength(1); expect(m.f[1].x).toBeGreaterThan(x + 0.8); });
+  it('Leonidas llega de punta a punta del octágono', () => { for (const foe of ['tony', 'red', 'pupo'] as const) for (const gap of [1.5, 6, 13]) { const m = ready('leonidas', foe, gap); expect(hits(run(m, 2.5, power), 'missileKick'), `${foe} ${gap}`).toHaveLength(1); expect(m.f[0].move).not.toBe('missileKick'); } });
+  it('el humo de Imhotep hace flotar al rival y después lo suelta; con la guardia alta, no', () => {
+    const top = (block: boolean) => { const m = ready('imhotep', 'tony', 3); let y = 0; run(m, 8, power, { block }, () => { y = Math.max(y, m.f[1].y); }); expect(m.f[1].y).toBe(0); expect(m.f[1].hurt).toBeNull(); return y; };
+    expect(top(false)).toBeGreaterThan(1.2); expect(top(true)).toBeLessThan(0.1);
+  });
+  it('los que se agrandaron el 2/1/2027', () => { expect(growOf('red')).toBeCloseTo(1.15 * 1.15, 3); for (const [id, like, k] of [['diabliator', 'destroyer', 1.1], ['orco', 'mutante', 1.1], ['lava', 'mutante', 1.15]] as const) expect(growOf(id) / growOf(like), id).toBeCloseTo(k, 3); });
   it('tienen la fuerza y la velocidad del que pidió el usuario', () => { for (const [id, like] of [['anubis', 'thor'], ['cazador', 'duro'], ['armor', 'cyborg'], ['darkfight', 'ninja'], ['diabliator', 'destroyer'], ['tiger', 'shark'], ['imhotep', 'mantis'], ['orco', 'mutante'], ['helsing', 'ninja'], ['xeno', 'cyborg']] as const) { expect(likeOf(id)).toBe(like); expect([characterOf(id).power, characterOf(id).speed]).toEqual([characterOf(like).power, characterOf(like).speed]); } });
 });

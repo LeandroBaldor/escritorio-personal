@@ -130,7 +130,7 @@ export async function loadPuppet(id: CharacterId): Promise<Puppet> {
   let spin = 0, trail: { x: number; y: number; t: number }[] = []; // cuánto está girado el cuerpo entero y la estela del golpe especial
   return { spot(s, f) {
     const m = last; if (!m) return [f.x + f.face * 0.4, f.y + 1.3];
-    const lead: Side = f.face > 0 ? 'L' : 'R', rear: Side = lead === 'L' ? 'R' : 'L'; if (s === 'foot') return world(m.ankle[lead], f); if (s === 'lead') return world(m.fist[lead], f); if (s === 'rear') return world(m.fist[rear], f);
+    const lead: Side = f.face > 0 ? 'L' : 'R', rear: Side = lead === 'L' ? 'R' : 'L'; if (s === 'foot') return world(m.ankle[lead], f); if (s === 'foot2') return world(m.ankle[rear], f); if (s === 'lead') return world(m.fist[lead], f); if (s === 'rear') return world(m.fist[rear], f);
     const up = R.at.waist[1] - R.at.neck[1], neck = [m.waist[0] - Math.sin(m.torso) * up, m.waist[1] + Math.cos(m.torso) * up], c = Math.cos(m.torso), n = Math.sin(m.torso), hc = Math.cos(m.head), hn = Math.sin(m.head), g = growOf(id), [mx, my] = (MOUTH[id] ?? [0.17, 0.07]).map(v => v * g);
     if (s === 'mouth') return world([neck[0] + (mx * hc - my * hn) * R.px, neck[1] + (mx * hn + my * hc) * R.px], f);
     const [dx, dy] = (s === 'chest' ? [0.16, -0.14] : [-0.5, 0.42]).map(v => v * g); return world([neck[0] + (dx * c - dy * n) * R.px, neck[1] + (dx * n + dy * c) * R.px], f);

@@ -331,6 +331,10 @@ const LEGS: Key = { footL: [0.1, 0.022, 0.36], footR: [-0.15, 0.022, -0.24], tur
 // Una patada con la pierna de adelante: la rodilla arriba y la pierna estirada a la altura `y`.
 const KNEE: Key = { hips: [-0.05, 0.93, -0.02], hipsR: [-1.2, -0.02, -0.25], chestR: [0.3, 0.06, -0.08], footL: [0.12, 0.78, 0.2], poleL: [0, 0.62, 0.8], freeL: [0, 0.7, 0], turnL: [-0.6, 0.6, 0], footR: [-0.15, 0.022, -0.2], freeR: [1, 0, 0], turnR: [-1.75, 0.12, 0], poleR: [-0.95, 0.1, 0.25], handL: [0.06, -0.14, 0.26], handR: [-0.1, -0.09, 0.2], elbL: [0.35, -1, -0.05], elbR: [-0.62, -1, 0.05] };
 const legUp = (y: number, lean: number): Key => ({ ...KNEE, hips: [-0.04, 0.95, 0.07], hipsR: [-1.6, -0.06 - lean * 0.2, -0.3 - lean * 0.34], chestR: [0.24, 0.03, -0.1 - 0.06 * lean], footL: [-0.02, y, 1 - 0.1 * lean], poleL: [-0.7, 0.5, 0.2], freeL: [0, 0.85, 0], turnR: [-2.2, 0.16, 0], poleR: [-1, 0.1, -0.3], handL: [0.1, -0.24, 0.3], handR: [-0.14, 0, 0.22], look: [0, 0.03, -0.1 * lean] });
+const TWIN = POSE_KEYS.map(k => POSE_KEYS.indexOf((k.endsWith('L') ? `${k.slice(0, -1)}R` : k.endsWith('R') && k !== 'hipsR' && k !== 'chestR' ? `${k.slice(0, -1)}L` : k) as (typeof POSE_KEYS)[number]));
+const FLIP = POSE_KEYS.map((k): V3 => (k === 'hipsR' || k === 'chestR' || k === 'look' ? [-1, 1, -1] : k.startsWith('turn') ? [-1, 1, 1] : k.startsWith('free') ? [1, 1, 1] : [-1, 1, 1]));
+// La misma pose con la otra pierna (y los brazos cambiados): la cadera gira para el otro lado.
+const otherLeg = (k: Key): Key => Object.fromEntries((Object.entries(k) as [keyof Pose, V3][]).map(([n, v]) => { const i = POSE_KEYS.indexOf(n as (typeof POSE_KEYS)[number]); return [POSE_KEYS[TWIN[i]], v.map((q, c) => q * FLIP[i][c])]; })) as Key;
 const UP: Key = { ...PLANTED, hips: [0, 0.95, 0], hipsR: [-0.55, -0.08, 0], chestR: [0.1, -0.24, 0], look: [0, -0.35, 0] };
 const SPIT: Key = { ...PLANTED, hips: [0, 0.78, 0.08], hipsR: [-0.6, 0.38, 0], chestR: [0.1, 0.58, 0], look: [0, -0.15, 0], turnR: [-0.9, 0.6, 0] };
 const spitting: Clip = [[0, back], [0.36, { ...PLANTED, hips: [0, 0.86, -0.14], hipsR: [-0.6, -0.1, 0], chestR: [0.1, -0.36, 0], look: [0, -0.35, 0], turnR: [-1, 0, 0] }], [0.58, SPIT], [1.48, { ...SPIT, hips: [0, 0.78, 0.04], chestR: [0.1, 0.52, 0] }], [1.9, back]];
@@ -376,7 +380,7 @@ const FRESH: Record<Fresh, Clip> = {
     [1.95, { ...LEGS, handL: [0.02, 0.4, 0.52], elbL: [0.3, -1, 0.3], thL: [-0.7, 0.2, -0.8], hips: [0.02, 0.945, 0.12], hipsR: [-1, -0.08, 0], chestR: [-0.34, -0.14, 0.08], turnR: [-0.9, 0.95, 0], handR: [-0.1, 0.03, 0.18], look: [0.02, -0.14, 0] }],
     [2.14, { ...LEGS, handL: [0.02, 0.56, 0.4], elbL: [0.3, -1, 0.3], thL: [-0.7, 0.2, -0.8], hips: [0.02, 0.945, 0.12], hipsR: [-1.02, -0.08, 0], chestR: [-0.34, -0.16, 0.08], turnR: [-0.9, 0.98, 0], look: [0.02, -0.18, 0] }], [2.55, back],
   ],
-  dragonKicks: (() => { const out: Clip = [[0, back]]; [0.3, 0.6, 0.9, 1.2, 1.5].forEach((t, i) => { const hit = legUp([1, 1.2, 1.05, 1.3, 1.15][i], [0.2, 0.5, 0.2, 0.7, 0.4][i]); out.push([t - 0.13, KNEE], [t, hit], [t + 0.07, hit]); }); out.push([1.72, KNEE], [2.05, back]); return out; })(),
+  dragonKicks: (() => { const out: Clip = [[0, back]], knee = [KNEE, otherLeg(KNEE)]; [0.3, 0.6, 0.9, 1.2, 1.5].forEach((t, i) => { const hit = legUp([1, 1.2, 1.05, 1.3, 1.15][i], [0.2, 0.5, 0.2, 0.7, 0.4][i]), pose = i % 2 ? otherLeg(hit) : hit; out.push([t - 0.13, knee[i % 2]], [t, pose], [t + 0.07, pose]); }); out.push([1.72, KNEE], [2.05, back]); return out; })(),
 };
 // Cuando le pegan. Arriba: la cabeza y el pecho se van para atrás; abajo: se dobla sobre la panza. De 0 a 1 es lo que dura quedar sentido.
 // Noqueado (en segundos): se afloja entero; landFightersView.ts lo acuesta. Festejando: los brazos en alto.
@@ -446,8 +450,6 @@ const at = (k: keyof Pose, c = 0) => POSE_KEYS.indexOf(k as (typeof POSE_KEYS)[n
 function overlay(out: Flat, tracks: Track[], t: number) { for (let i = 0; i < N; i++) if (tracks[i].t.length) out[i] = sample(tracks[i], t); }
 
 // Espejar: la izquierda pasa a ser la derecha.
-const TWIN = POSE_KEYS.map(k => POSE_KEYS.indexOf((k.endsWith('L') ? `${k.slice(0, -1)}R` : k.endsWith('R') && k !== 'hipsR' && k !== 'chestR' ? `${k.slice(0, -1)}L` : k) as (typeof POSE_KEYS)[number]));
-const FLIP = POSE_KEYS.map((k): V3 => (k === 'hipsR' || k === 'chestR' || k === 'look' ? [-1, 1, -1] : k.startsWith('turn') ? [-1, 1, 1] : k.startsWith('free') ? [1, 1, 1] : [-1, 1, 1]));
 export function mirror(p: Flat): Flat {
   const o = new Float64Array(N);
   for (let i = 0; i < POSE_KEYS.length; i++) for (let c = 0; c < 3; c++) o[i * 3 + c] = p[TWIN[i] * 3 + c] * FLIP[i][c];
